@@ -1,0 +1,62 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Invoice {
+  id         Int      @id @default(autoincrement())
+  invoiceNumber String @unique
+  customerName  String
+  issueDate     DateTime
+  dueDate       DateTime
+  status        Status   @default(DRAFT)
+  total         Float    @default(0)
+  amountPaid    Float    @default(0)
+  balanceDue    Float    @default(0)
+  isArchived    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  lineItems LineItem[]
+  payments  Payment[]
+
+  @@map("invoices")
+}
+
+model LineItem {
+  id        Int     @id @default(autoincrement())
+  invoiceId Int
+  description String
+  quantity  Int
+  unitPrice Float
+  lineTotal Float  // quantity * unitPrice
+  createdAt DateTime @default(now())
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@map("line_items")
+}
+
+model Payment {
+  id          Int      @id @default(autoincrement())
+  invoiceId   Int
+  amount      Float
+  paymentDate DateTime
+  createdAt   DateTime @default(now())
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+enum Status {
+  DRAFT
+  PAID
+}
